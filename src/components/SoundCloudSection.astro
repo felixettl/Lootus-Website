@@ -9,18 +9,28 @@ const artists = await fetchSoundCloudArtists()
     <span class="soundcloudIndex">SOUNDCLOUD</span>
   </header>
 
+  <div class="soundcloudConsent" data-soundcloud-consent>
+    <p>
+      Wir laden SoundCloud-Inhalte erst nach deiner Zustimmung. Dabei verbindet sich dein Browser mit SoundCloud; unter anderem werden deine IP-Adresse und technische Browser-/Geräteinformationen übertragen. SoundCloud kann Nutzungsdaten zu Analysezwecken verarbeiten und Cookies einsetzen.
+      <a href="https://soundcloud.com/pages/privacy" target="_blank" rel="noopener noreferrer">Datenschutzhinweise</a> ·
+      <a href="https://soundcloud.com/pages/cookies" target="_blank" rel="noopener noreferrer">Cookie-Richtlinie</a>.
+    </p>
+    <button class="soundcloudConsentButton" data-load-soundcloud type="button">SoundCloud-Inhalte laden</button>
+  </div>
+  <button class="soundcloudConsentRevoke" data-revoke-soundcloud type="button" hidden>SoundCloud-Inhalte deaktivieren</button>
+
   <div class="soundcloudPlayback">
     <div class="playbackMeta">
       <span>JETZT AUSGEWÄHLT</span>
       <strong data-active-track>Trackliste wird geladen</strong>
     </div>
     <div class="soundcloudPlayerSlot" data-player-slot>
-      <p>SoundCloud-Player wird geladen …</p>
+      <p>SoundCloud-Player wird erst nach Zustimmung geladen.</p>
     </div>
   </div>
 
   <div class="trackNav">
-    <p class="soundcloudStatus" data-soundcloud-status role="status" aria-live="polite">Lade Uploads von {artists.length} DJs …</p>
+    <p class="soundcloudStatus" data-soundcloud-status role="status" aria-live="polite">SoundCloud-Inhalte sind bis zu deiner Zustimmung blockiert.</p>
     <div class="trackNavButtons" role="group" aria-label="Tracks durchblättern">
       <button type="button" data-track-prev aria-label="Vorherige Tracks" title="Vorherige Tracks" disabled>‹</button>
       <button type="button" data-track-next aria-label="Weitere Tracks" title="Weitere Tracks" disabled>›</button>
@@ -32,17 +42,11 @@ const artists = await fetchSoundCloudArtists()
 
   <div class="soundcloudSources" aria-hidden="true">
     {artists.map((artist) => (
-      <iframe
+      <div
         data-profile-source
         data-profile-name={artist.name}
-        src={artist.embedUrl}
-        title={`${artist.name} SoundCloud-Trackliste`}
-        width="640"
-        height="450"
-        allow="autoplay"
-        tabindex="-1"
-        referrerpolicy="strict-origin-when-cross-origin"
-      ></iframe>
+        data-embed-url={artist.embedUrl}
+      ></div>
     ))}
   </div>
 </section>
@@ -363,7 +367,10 @@ const artists = await fetchSoundCloudArtists()
     const activeTrackLabel = root.querySelector<HTMLElement>('[data-active-track]')!
     const previousButton = root.querySelector<HTMLButtonElement>('[data-track-prev]')!
     const nextButton = root.querySelector<HTMLButtonElement>('[data-track-next]')!
-    const sources = [...root.querySelectorAll<HTMLIFrameElement>('[data-profile-source]')]
+    const sourceProfiles = [...root.querySelectorAll<HTMLElement>('[data-profile-source]')]
+    const consentPanel = root.querySelector<HTMLElement>('[data-soundcloud-consent]')!
+    const consentButton = root.querySelector<HTMLButtonElement>('[data-load-soundcloud]')!
+    const revokeButton = root.querySelector<HTMLButtonElement>('[data-revoke-soundcloud]')!
     const mobileDeck = window.matchMedia('(max-width: 620px)')
     const mobilePreloadAhead = 3
 
@@ -390,16 +397,13 @@ const artists = await fetchSoundCloudArtists()
           resolve(tracks || [])
         }
         const timeout = window.setTimeout(() => finish([]), 12000)
-        const read = () => {
+        widget.bind(api.Widget.Events.READY, () => {
           try {
             widget.getSounds(finish)
           } catch {
             finish([])
           }
-        }
-
-        widget.bind(api.Widget.Events.READY, read)
-        read()
+        })
       })
     }
 
@@ -529,17 +533,28 @@ const artists = await fetchSoundCloudArtists()
     }
 
     async function initialize() {
-      if (sources.length === 0) {
+      if (sourceProfiles.length === 0) {
         status.textContent = 'Keine SoundCloud-Profile konfiguriert.'
         return
       }
 
       const api = await loadWidgetApi()
-      const sourceWidgets = sources.map((iframe) => ({
-        iframe,
-        widget: api.Widget(iframe),
-        artistName: iframe.dataset.profileName || 'SoundCloud Artist',
-      }))
+      const sourceWidgets = sourceProfiles.map((profile) => {
+        const iframe = document.createElement('iframe')
+        iframe.src = profile.dataset.embedUrl || ''
+        iframe.title = `${profile.dataset.profileName || 'SoundCloud'} Trackliste`
+        iframe.width = '640'
+        iframe.height = '450'
+        iframe.allow = 'autoplay'
+        iframe.tabIndex = -1
+        iframe.referrerPolicy = 'strict-origin-when-cross-origin'
+        profile.replaceChildren(iframe)
+        return {
+          iframe,
+          widget: api.Widget(iframe),
+          artistName: profile.dataset.profileName || 'SoundCloud Artist',
+        }
+      })
 
       const soundLists = await Promise.all(sourceWidgets.map(async ({ widget, artistName }) => {
         const sounds = await getSounds(widget, api)
@@ -641,13 +656,6 @@ const artists = await fetchSoundCloudArtists()
         }
 
         entry.widget.bind(api.Widget.Events.READY, markReady)
-        try {
-          entry.widget.getSounds((sounds) => {
-            if (sounds.length > 0) markReady()
-          })
-        } catch {
-          // READY will still settle the entry if the widget has not initialized yet.
-        }
       }
 
       function syncMobileWidgets() {
@@ -946,14 +954,97 @@ const artists = await fetchSoundCloudArtists()
       syncTrackLayout()
     }
 
-    initialize().catch((error) => {
-      console.error('[soundcloud] Could not load track feed:', error)
-      status.textContent = 'SoundCloud-Uploads konnten gerade nicht geladen werden.'
+    const consentStorageKey = 'lootus.soundcloud.consent.v1'
+    let initializing: Promise<void> | null = null
+
+    const loadAfterConsent = () => {
+      if (initializing) return
+      consentButton.disabled = true
+      consentPanel.hidden = true
+      revokeButton.hidden = false
+      try {
+        sessionStorage.setItem(consentStorageKey, 'accepted')
+      } catch {
+        // Continue for this page view if session storage is unavailable.
+      }
+
+      initializing = initialize()
+        .catch((error) => {
+          console.error('[soundcloud] Could not load track feed:', error)
+          status.textContent = 'SoundCloud-Uploads konnten gerade nicht geladen werden.'
+          consentPanel.hidden = false
+          revokeButton.hidden = true
+        })
+        .finally(() => {
+          initializing = null
+          consentButton.disabled = false
+        })
+    }
+
+    consentButton.addEventListener('click', loadAfterConsent)
+    revokeButton.addEventListener('click', () => {
+      try {
+        sessionStorage.removeItem(consentStorageKey)
+      } catch {
+        // Reload still removes the current player frames.
+      }
+      window.location.reload()
     })
+
+    try {
+      if (sessionStorage.getItem(consentStorageKey) === 'accepted') loadAfterConsent()
+    } catch {
+      // Ask for consent again when session storage is unavailable.
+    }
   }
 </script>
 
 <style is:global>
+  .soundcloud .soundcloudConsent {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 1rem 1.5rem;
+    align-items: center;
+    margin-bottom: 1rem;
+    padding: 1rem 1.15rem;
+    border: 1px solid rgba(255, 181, 27, 0.42);
+    background: #111;
+  }
+  .soundcloud .soundcloudConsent p {
+    margin: 0;
+    color: var(--text-soft, #aaa7a0);
+    font-size: 0.82rem;
+    line-height: 1.55;
+  }
+  .soundcloud .soundcloudConsent a {
+    color: var(--amber, #ffb51b);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+  .soundcloud .soundcloudConsentButton,
+  .soundcloud .soundcloudConsentRevoke {
+    min-height: 2.5rem;
+    padding: 0.55rem 0.85rem;
+    border: 1px solid var(--amber, #ffb51b);
+    background: var(--amber, #ffb51b);
+    color: #101010;
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  .soundcloud .soundcloudConsentButton:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+  .soundcloud .soundcloudConsentRevoke {
+    margin-bottom: 1rem;
+    background: transparent;
+    color: var(--amber, #ffb51b);
+  }
+  .soundcloud .soundcloudConsentRevoke[hidden],
+  .soundcloud .soundcloudConsent[hidden] {
+    display: none;
+  }
   .soundcloud:not(.is-mobile-deck) .trackNav,
   .soundcloud:not(.is-mobile-deck) .soundcloudGrid {
     display: none;
