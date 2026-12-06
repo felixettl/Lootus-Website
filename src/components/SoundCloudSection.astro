@@ -875,17 +875,32 @@ const artists = await fetchSoundCloudArtists()
       mobileDeck.addEventListener('change', syncTrackLayout)
       window.addEventListener('resize', syncTrackLayout)
 
-      let swipeStart: { x: number; y: number; pointerId: number } | null = null
+      let swipeStart: { x: number; y: number; pointerId?: number; input: 'pointer' | 'touch' } | null = null
+      const canStartSwipe = (target: EventTarget | null) => {
+        const element = target instanceof Element ? target : null
+        return mobileDeck.matches &&
+          Boolean(element?.closest('.trackCard[data-deck-state="front"]')) &&
+          !element?.closest('button, a')
+      }
+      const finishSwipe = (x: number, y: number, input: 'pointer' | 'touch') => {
+        if (!mobileDeck.matches || !swipeStart || swipeStart.input !== input) return
+        const deltaX = x - swipeStart.x
+        const deltaY = y - swipeStart.y
+        swipeStart = null
+        if (Math.abs(deltaX) > 45 && Math.abs(deltaX) > Math.abs(deltaY)) {
+          moveMobileDeck(deltaX < 0 ? 1 : -1)
+        }
+      }
+
       trackGrid.addEventListener('pointerdown', (event) => {
-        const target = event.target as HTMLElement
         if (
           !mobileDeck.matches ||
+          event.pointerType === 'touch' ||
           !event.isPrimary ||
           event.button > 0 ||
-          !target.closest('.trackCard[data-deck-state="front"]') ||
-          target.closest('button, a')
+          !canStartSwipe(event.target)
         ) return
-        swipeStart = { x: event.clientX, y: event.clientY, pointerId: event.pointerId }
+        swipeStart = { x: event.clientX, y: event.clientY, pointerId: event.pointerId, input: 'pointer' }
         if (event.isTrusted) {
           try {
             trackGrid.setPointerCapture(event.pointerId)
@@ -895,16 +910,28 @@ const artists = await fetchSoundCloudArtists()
         }
       })
       trackGrid.addEventListener('pointerup', (event) => {
-        if (!mobileDeck.matches || !swipeStart || event.pointerId !== swipeStart.pointerId) return
-        const deltaX = event.clientX - swipeStart.x
-        const deltaY = event.clientY - swipeStart.y
-        swipeStart = null
-        if (Math.abs(deltaX) > 45 && Math.abs(deltaX) > Math.abs(deltaY)) {
-          moveMobileDeck(deltaX < 0 ? 1 : -1)
-        }
+        if (!swipeStart || event.pointerId !== swipeStart.pointerId) return
+        finishSwipe(event.clientX, event.clientY, 'pointer')
       })
-      trackGrid.addEventListener('pointercancel', () => { swipeStart = null })
-      trackGrid.addEventListener('lostpointercapture', () => { swipeStart = null })
+      trackGrid.addEventListener('pointercancel', () => {
+        if (swipeStart?.input === 'pointer') swipeStart = null
+      })
+      trackGrid.addEventListener('lostpointercapture', () => {
+        if (swipeStart?.input === 'pointer') swipeStart = null
+      })
+      trackGrid.addEventListener('touchstart', (event) => {
+        if (event.touches.length !== 1 || !canStartSwipe(event.target)) return
+        const touch = event.changedTouches[0] ?? event.touches[0]
+        swipeStart = { x: touch.clientX, y: touch.clientY, input: 'touch' }
+      }, { passive: true })
+      trackGrid.addEventListener('touchend', (event) => {
+        if (swipeStart?.input !== 'touch') return
+        const touch = event.changedTouches[0]
+        if (touch) finishSwipe(touch.clientX, touch.clientY, 'touch')
+      }, { passive: true })
+      trackGrid.addEventListener('touchcancel', () => {
+        if (swipeStart?.input === 'touch') swipeStart = null
+      }, { passive: true })
       status.textContent = `${tracks.length} Tracks`
       selectTrack(tracks[0], false)
       syncTrackLayout()
