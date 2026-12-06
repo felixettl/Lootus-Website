@@ -924,6 +924,15 @@ const artists = await fetchSoundCloudArtists()
         const touch = event.changedTouches[0] ?? event.touches[0]
         swipeStart = { x: touch.clientX, y: touch.clientY, input: 'touch' }
       }, { passive: true })
+      trackGrid.addEventListener('touchmove', (event) => {
+        if (swipeStart?.input !== 'touch' || event.touches.length !== 1) return
+        const touch = event.touches[0]
+        const deltaX = touch.clientX - swipeStart.x
+        const deltaY = touch.clientY - swipeStart.y
+        if (Math.abs(deltaX) > 8 && Math.abs(deltaX) > Math.abs(deltaY) && event.cancelable) {
+          event.preventDefault()
+        }
+      }, { passive: false })
       trackGrid.addEventListener('touchend', (event) => {
         if (swipeStart?.input !== 'touch') return
         const touch = event.changedTouches[0]
