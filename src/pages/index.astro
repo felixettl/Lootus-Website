@@ -23,7 +23,7 @@ const [events, slides] = await Promise.all([fetchEvents(), fetchSlides()])
       <HeroSlider slides={slides} />
       <main>
         <Programm events={events} />
-        <Residents />
+        <Residents showTeam={false} />
       </main>
     </div>
     <Footer />

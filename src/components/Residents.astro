@@ -3,11 +3,18 @@ import { fetchMembers } from '../data/members'
 import { fetchIntro } from '../data/site'
 import { imageUrl } from '../lib/sanity'
 
-const [members, intro] = await Promise.all([fetchMembers(), fetchIntro()])
+interface Props {
+  showIntro?: boolean
+  showTeam?: boolean
+}
+
+const { showIntro = true, showTeam = true } = Astro.props
+const members = showTeam ? await fetchMembers() : []
+const intro = showIntro ? await fetchIntro() : null
 ---
 
 <section class="residents" id="kollektiv" aria-label="Residents">
-  <div class="mastheadHead">
+  {showIntro && intro && <div class="mastheadHead">
     <div class="mastheadBrand" data-animate="rise" data-scroll>
       <svg class="mastheadLogo" viewBox="0 0 804.71 860.6" aria-hidden="true">
         <path class="logoPetal" d="M127.91,287.75c9.96,10.68,20.77,20.96,32.15,30.61,77.36,65.59,166.52,89.81,219.54,98.73-2.1-2.66-4.27-5.5-6.54-8.54-8.77-11.9-16.35-23.52-23.19-35.53-19.8-34.47-33.08-71-39.47-108.58-11.64-13.03-24.54-25.55-38.34-37.23-85.18-72.19-184.34-94.7-229.58-101.49,8.07,39.82,28.07,96.85,77.12,152.89,2.66,3.06,5.4,6.1,8.3,9.14Z"/>
@@ -31,15 +38,16 @@ const [members, intro] = await Promise.all([fetchMembers(), fetchIntro()])
       </p>
       <a href="/about" class="moreBtn">Mehr zu uns</a>
     </div>
-  </div>
+  </div>}
 
-  <div class="sectionHead">
-    <h2 data-animate="rise" data-scroll class="sectionKicker">Team</h2>
-  </div>
+  {showTeam && <>
+    <div class="sectionHead">
+      <h2 data-animate="rise" data-scroll class="sectionKicker">Team</h2>
+    </div>
 
-  <div class="djTrack" role="list">
-    {members.map((m, i) => (
-      <article class="djCard" role="listitem" data-animate="rise" data-scroll style={`--delay:${i * 0.07}s;--y:20px`}>
+    <div class="djTrack" role="list">
+      {members.map((m, i) => (
+        <article class="djCard" role="listitem" data-animate="rise" data-scroll style={`--delay:${i * 0.07}s;--y:20px`}>
         <div class="djCardImg">
           {m.photo && (
             <img
@@ -76,9 +84,10 @@ const [members, intro] = await Promise.all([fetchMembers(), fetchIntro()])
           {m.role && <span class="djCardGenre">{m.role}</span>}
           {m.bio && <p class="djCardBio">{m.bio}</p>}
         </div>
-      </article>
-    ))}
-  </div>
+        </article>
+      ))}
+    </div>
+  </>}
 </section>
 
 <script>
