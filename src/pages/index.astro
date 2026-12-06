@@ -5,6 +5,7 @@ import TopBar from '../components/TopBar.astro'
 import HeroSlider from '../components/HeroSlider.astro'
 import Programm from '../components/Programm.astro'
 import Residents from '../components/Residents.astro'
+import SoundCloudSection from '../components/SoundCloudSection.astro'
 import Footer from '../components/Footer.astro'
 import { fetchEvents } from '../data/calendar'
 import { fetchSlides } from '../data/slides'
@@ -24,6 +25,7 @@ const [events, slides] = await Promise.all([fetchEvents(), fetchSlides()])
       <main>
         <Programm events={events} />
         <Residents showTeam={false} />
+        <SoundCloudSection />
       </main>
     </div>
     <Footer />

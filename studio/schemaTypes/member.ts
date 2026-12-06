@@ -29,7 +29,8 @@ export const member = defineType({
     }),
     defineField({
       name: 'soundcloudUrl',
-      title: 'SoundCloud-Link (optional)',
+      title: 'SoundCloud-Profil (optional)',
+      description: 'Öffentliches SoundCloud-Profil verlinken, damit dessen neueste Uploads auf der Startseite erscheinen.',
       type: 'url',
       validation: (rule) => rule.uri({ scheme: ['http', 'https'] }),
     }),

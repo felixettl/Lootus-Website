@@ -1,0 +1,1210 @@
+---
+import { fetchSoundCloudArtists } from '../data/soundcloud'
+
+const artists = await fetchSoundCloudArtists()
+---
+
+<section class="soundcloud" data-soundcloud aria-labelledby="soundcloud-title">
+  <header class="soundcloudHead">
+    <span class="soundcloudIndex">SOUNDCLOUD</span>
+  </header>
+
+  <div class="soundcloudPlayback">
+    <div class="playbackMeta">
+      <span>JETZT AUSGEWÄHLT</span>
+      <strong data-active-track>Trackliste wird geladen</strong>
+    </div>
+    <div class="soundcloudPlayerSlot" data-player-slot>
+      <p>SoundCloud-Player wird geladen …</p>
+    </div>
+  </div>
+
+  <div class="trackNav">
+    <p class="soundcloudStatus" data-soundcloud-status role="status" aria-live="polite">Lade Uploads von {artists.length} DJs …</p>
+    <div class="trackNavButtons" role="group" aria-label="Tracks durchblättern">
+      <button type="button" data-track-prev aria-label="Vorherige Tracks" title="Vorherige Tracks" disabled>‹</button>
+      <button type="button" data-track-next aria-label="Weitere Tracks" title="Weitere Tracks" disabled>›</button>
+    </div>
+  </div>
+  <div class="soundcloudGrid" data-track-grid aria-label="SoundCloud Tracks"></div>
+  <div id="soundcloud-timeline" class="soundcloudTimeline" data-desktop-timeline role="list" aria-label="SoundCloud-Releases"></div>
+  <button class="timelineMore" data-timeline-more type="button" aria-controls="soundcloud-timeline" hidden>Mehr anzeigen</button>
+
+  <div class="soundcloudSources" aria-hidden="true">
+    {artists.map((artist) => (
+      <iframe
+        data-profile-source
+        data-profile-name={artist.name}
+        src={artist.embedUrl}
+        title={`${artist.name} SoundCloud-Trackliste`}
+        width="640"
+        height="450"
+        allow="autoplay"
+        tabindex="-1"
+        referrerpolicy="strict-origin-when-cross-origin"
+      ></iframe>
+    ))}
+  </div>
+</section>
+
+<style>
+  .soundcloud {
+    position: relative;
+    isolation: isolate;
+    margin: clamp(4rem, 9vw, 8rem) 0;
+    padding: clamp(2rem, 5vw, 4.5rem) 0;
+  }
+  .soundcloud::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0 calc(-1 * var(--gutter, 1.5rem));
+    content: '';
+    background: radial-gradient(ellipse at 75% 30%, rgba(255, 181, 27, 0.11), transparent 55%), #0b0b0b;
+    border-block: 1px solid rgba(255, 181, 27, 0.16);
+  }
+  .soundcloudHead {
+    display: grid;
+    grid-template-columns: 10rem minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+    margin-bottom: 2rem;
+  }
+  .soundcloudIndex {
+    color: var(--amber, #ffb51b);
+    font-size: 0.72rem;
+    font-weight: 750;
+    letter-spacing: 0.08em;
+  }
+  .soundcloudHead h2 {
+    margin: 0;
+    color: var(--text, #f3efe7);
+    font-family: var(--narrow, inherit);
+    font-size: clamp(2rem, 5vw, 3.75rem);
+    line-height: 1;
+  }
+  .soundcloudHead p {
+    margin: 0.75rem 0 0;
+    color: var(--text-soft, #aaa7a0);
+  }
+  .soundcloudPlayback {
+    display: grid;
+    grid-template-columns: minmax(12rem, 0.55fr) minmax(0, 1.45fr);
+    gap: 1.5rem;
+    align-items: center;
+    padding: 1rem;
+    border: 1px solid rgba(255, 181, 27, 0.42);
+    background: #111;
+  }
+  .playbackMeta span {
+    display: block;
+    margin-bottom: 0.5rem;
+    color: var(--amber, #ffb51b);
+    font-size: 0.7rem;
+    font-weight: 750;
+  }
+  .playbackMeta strong {
+    display: block;
+    color: var(--text, #f3efe7);
+    font-family: var(--narrow, inherit);
+    font-size: 1.2rem;
+    overflow-wrap: anywhere;
+  }
+  .soundcloudPlayerSlot {
+    min-width: 0;
+    min-height: 166px;
+    background: #171717;
+  }
+  .soundcloudPlayerSlot p {
+    margin: 0;
+    padding: 1rem;
+    color: var(--text-soft, #aaa7a0);
+  }
+  .soundcloudPlayer {
+    display: block;
+    width: 100%;
+    height: 360px;
+    border: 0;
+  }
+  .trackNav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 1.5rem 0 0.75rem;
+  }
+  .soundcloudStatus {
+    min-height: 1.5rem;
+    margin: 0;
+    color: var(--text-soft, #aaa7a0);
+    font-size: 0.82rem;
+  }
+  .trackNavButtons {
+    display: flex;
+    flex: none;
+    gap: 0.5rem;
+  }
+  .trackNavButtons button {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    aspect-ratio: 1;
+    border: 1px solid rgba(255, 181, 27, 0.65);
+    background: #111;
+    color: var(--amber, #ffb51b);
+    font: inherit;
+    font-size: 1.4rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .trackNavButtons button:hover:not(:disabled),
+  .trackNavButtons button:focus-visible:not(:disabled) {
+    background: var(--amber, #ffb51b);
+    color: #101010;
+  }
+  .trackNavButtons button:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .soundcloudGrid {
+    display: flex;
+    gap: 1rem;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .soundcloudGrid::-webkit-scrollbar {
+    display: none;
+  }
+  .trackCard {
+    flex: 0 0 min(18rem, calc((100% - 2rem) / 3));
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+  .soundcloudGrid:focus-visible {
+    outline: 2px solid var(--amber, #ffb51b);
+    outline-offset: 4px;
+  }
+  .trackCard {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid #303030;
+    background: #111;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+  }
+  .trackCard.is-current {
+    border-color: var(--amber, #ffb51b);
+    background: #18140e;
+  }
+  .trackArtwork {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    background: linear-gradient(140deg, #332313, #111);
+  }
+  .trackInfo {
+    padding: 0.85rem;
+  }
+  .trackArtist {
+    display: block;
+    margin-bottom: 0.35rem;
+    color: var(--amber, #ffb51b);
+    font-size: 0.72rem;
+    font-weight: 750;
+  }
+  .trackInfo h3 {
+    overflow-wrap: anywhere;
+    min-height: 2.6em;
+    margin: 0 0 0.5rem;
+    color: var(--text, #f3efe7);
+    font-family: var(--narrow, inherit);
+    font-size: 1.15rem;
+    line-height: 1.25;
+  }
+  .trackDate {
+    display: block;
+    margin-bottom: 0.75rem;
+    color: var(--text-soft, #aaa7a0);
+    font-size: 0.75rem;
+  }
+  .trackActions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .trackPlay,
+  .trackLink {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.4rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--amber, #ffb51b);
+    color: var(--amber, #ffb51b);
+    background: transparent;
+    font: inherit;
+    font-size: 0.78rem;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .trackPlay:hover,
+  .trackPlay:focus-visible {
+    color: #101010;
+    background: var(--amber, #ffb51b);
+  }
+  .trackLink {
+    border-color: #444;
+    color: var(--text-soft, #aaa7a0);
+  }
+  .trackLink:hover,
+  .trackLink:focus-visible {
+    border-color: var(--amber, #ffb51b);
+    color: var(--amber, #ffb51b);
+  }
+  .soundcloudSources {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .soundcloudSources iframe {
+    width: 640px;
+    height: 450px;
+    border: 0;
+  }
+  @media (max-width: 620px) {
+    .soundcloudHead {
+      grid-template-columns: 1fr;
+      gap: 0.65rem;
+    }
+    .soundcloudPlayback {
+      grid-template-columns: 1fr;
+      gap: 0.75rem;
+    }
+    .soundcloudPlayer {
+      height: 260px;
+    }
+    .trackCard {
+      flex-basis: 100%;
+      box-shadow: 0.45rem 0.45rem 0 #281c10, 0.8rem 0.8rem 0 #17120d;
+    }
+    .trackNav {
+      margin-top: 1.1rem;
+    }
+    .trackNavButtons button {
+      width: 2.75rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .soundcloudGrid { scroll-behavior: auto; }
+    .trackCard { transition: none; }
+  }
+</style>
+
+<script>
+  interface SoundCloudTrack {
+    id: number | string
+    title: string
+    created_at: string
+    permalink_url: string
+    artwork_url?: string | null
+    genre?: string
+    user?: { username?: string; avatar_url?: string }
+  }
+
+  interface WidgetOptions {
+    auto_play?: boolean
+    color?: string
+    visual?: boolean
+    hide_related?: boolean
+    show_comments?: boolean
+    show_reposts?: boolean
+    show_teaser?: boolean
+  }
+
+  interface SoundCloudWidget {
+    bind(eventName: string, listener: () => void): void
+    getSounds(callback: (tracks: SoundCloudTrack[]) => void): void
+    load(url: string, options: WidgetOptions): void
+  }
+
+  interface SoundCloudApi {
+    Widget: {
+      (iframe: HTMLIFrameElement): SoundCloudWidget
+      Events: { READY: string }
+    }
+  }
+
+  interface TrackWithArtist extends SoundCloudTrack {
+    artistName: string
+  }
+
+  interface MobileWidgetEntry {
+    index: number
+    iframe: HTMLIFrameElement
+    widget: SoundCloudWidget
+    ready: boolean
+  }
+
+  const root = document.querySelector<HTMLElement>('[data-soundcloud]')
+
+  if (root) {
+    const soundcloudSection = root
+    const status = root.querySelector<HTMLElement>('[data-soundcloud-status]')!
+    const trackGrid = root.querySelector<HTMLElement>('[data-track-grid]')!
+    const timeline = root.querySelector<HTMLElement>('[data-desktop-timeline]')!
+    const timelineMore = root.querySelector<HTMLButtonElement>('[data-timeline-more]')!
+    const playerSlot = root.querySelector<HTMLElement>('[data-player-slot]')!
+    const activeTrackLabel = root.querySelector<HTMLElement>('[data-active-track]')!
+    const previousButton = root.querySelector<HTMLButtonElement>('[data-track-prev]')!
+    const nextButton = root.querySelector<HTMLButtonElement>('[data-track-next]')!
+    const sources = [...root.querySelectorAll<HTMLIFrameElement>('[data-profile-source]')]
+    const mobileDeck = window.matchMedia('(max-width: 620px)')
+    const mobilePreloadAhead = 3
+
+    function loadWidgetApi(): Promise<SoundCloudApi> {
+      const soundCloudWindow = window as Window & { SC?: SoundCloudApi }
+      if (soundCloudWindow.SC) return Promise.resolve(soundCloudWindow.SC)
+
+      return new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = 'https://w.soundcloud.com/player/api.js'
+        script.onload = () => soundCloudWindow.SC ? resolve(soundCloudWindow.SC) : reject(new Error('SoundCloud API unavailable'))
+        script.onerror = () => reject(new Error('SoundCloud API failed to load'))
+        document.head.append(script)
+      })
+    }
+
+    function getSounds(widget: SoundCloudWidget, api: SoundCloudApi): Promise<SoundCloudTrack[]> {
+      return new Promise((resolve) => {
+        let settled = false
+        const finish = (tracks: SoundCloudTrack[]) => {
+          if (settled) return
+          settled = true
+          clearTimeout(timeout)
+          resolve(tracks || [])
+        }
+        const timeout = window.setTimeout(() => finish([]), 12000)
+        const read = () => {
+          try {
+            widget.getSounds(finish)
+          } catch {
+            finish([])
+          }
+        }
+
+        widget.bind(api.Widget.Events.READY, read)
+        read()
+      })
+    }
+
+    function createTrackCard(track: TrackWithArtist, index: number, onPlay: () => void): HTMLElement {
+      const card = document.createElement('article')
+      card.className = 'trackCard'
+
+      const artwork = document.createElement('img')
+      artwork.className = 'trackArtwork'
+      artwork.src = track.artwork_url || track.user?.avatar_url || ''
+      artwork.alt = `${track.title} Cover`
+      artwork.loading = index < 6 ? 'eager' : 'lazy'
+      artwork.decoding = 'async'
+      const widgetSlot = document.createElement('div')
+      widgetSlot.className = 'trackWidgetSlot'
+      widgetSlot.dataset.trackWidgetSlot = ''
+      card.append(widgetSlot)
+      card.append(artwork)
+
+      const info = document.createElement('div')
+      info.className = 'trackInfo'
+
+      const artist = document.createElement('span')
+      artist.className = 'trackArtist'
+      artist.textContent = track.artistName
+      info.append(artist)
+
+      const title = document.createElement('h3')
+      title.textContent = track.title
+      info.append(title)
+
+      const date = document.createElement('time')
+      date.className = 'trackDate'
+      date.dateTime = track.created_at
+      date.textContent = Number.isNaN(Date.parse(track.created_at))
+        ? ''
+        : new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(track.created_at))
+      info.append(date)
+
+      const actions = document.createElement('div')
+      actions.className = 'trackActions'
+      const play = document.createElement('button')
+      play.className = 'trackPlay'
+      play.type = 'button'
+      play.textContent = '▶ Abspielen'
+      play.setAttribute('aria-label', `${track.title} von ${track.artistName} abspielen`)
+      play.addEventListener('click', onPlay)
+      actions.append(play)
+
+      const link = document.createElement('a')
+      link.className = 'trackLink'
+      link.href = track.permalink_url
+      link.target = '_blank'
+      link.rel = 'noopener noreferrer'
+      link.textContent = 'SoundCloud ↗'
+      actions.append(link)
+
+      info.append(actions)
+      card.append(info)
+      return card
+    }
+
+    function createTimelineItem(track: TrackWithArtist, onPlay: () => void): HTMLElement {
+      const item = document.createElement('article')
+      item.className = 'timelineItem'
+      item.dataset.trackUrl = track.permalink_url
+      item.setAttribute('role', 'listitem')
+
+      const date = document.createElement('time')
+      date.className = 'timelineDate'
+      date.dateTime = track.created_at
+      date.textContent = Number.isNaN(Date.parse(track.created_at))
+        ? ''
+        : new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: 'short' }).format(new Date(track.created_at))
+      item.append(date)
+
+      const cover = document.createElement('div')
+      cover.className = 'timelineCover'
+      cover.setAttribute('aria-hidden', 'true')
+      const imageUrl = track.artwork_url || track.user?.avatar_url
+      if (imageUrl) {
+        const image = document.createElement('img')
+        image.src = imageUrl
+        image.alt = ''
+        image.loading = 'lazy'
+        image.decoding = 'async'
+        cover.append(image)
+      }
+      item.append(cover)
+
+      const copy = document.createElement('div')
+      copy.className = 'timelineCopy'
+      const title = document.createElement('h3')
+      title.className = 'timelineTitle'
+      title.textContent = track.title
+      copy.append(title)
+      const meta = document.createElement('span')
+      meta.className = 'timelineMeta'
+      meta.textContent = [track.artistName, track.genre].filter(Boolean).join(' · ')
+      copy.append(meta)
+      item.append(copy)
+
+      const actions = document.createElement('div')
+      actions.className = 'timelineActions'
+      const play = document.createElement('button')
+      play.type = 'button'
+      play.textContent = '▶'
+      play.setAttribute('aria-label', `${track.title} von ${track.artistName} abspielen`)
+      play.title = 'Abspielen'
+      play.addEventListener('click', onPlay)
+      actions.append(play)
+      item.append(actions)
+      return item
+    }
+
+    async function initialize() {
+      if (sources.length === 0) {
+        status.textContent = 'Keine SoundCloud-Profile konfiguriert.'
+        return
+      }
+
+      const api = await loadWidgetApi()
+      const sourceWidgets = sources.map((iframe) => ({
+        iframe,
+        widget: api.Widget(iframe),
+        artistName: iframe.dataset.profileName || 'SoundCloud Artist',
+      }))
+
+      const soundLists = await Promise.all(sourceWidgets.map(async ({ widget, artistName }) => {
+        const sounds = await getSounds(widget, api)
+        return sounds.map((sound) => ({
+          ...sound,
+          artistName: sound.user?.username || artistName,
+          permalink_url: sound.permalink_url || '',
+        }))
+      }))
+
+      const seen = new Set<string>()
+      const tracks = soundLists.flat()
+        .filter((track) => track.title && track.permalink_url)
+        .filter((track) => {
+          const key = String(track.id || track.permalink_url)
+          if (seen.has(key)) return false
+          seen.add(key)
+          return true
+        })
+        .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+
+      if (tracks.length === 0) {
+        status.textContent = 'SoundCloud-Uploads konnten gerade nicht geladen werden.'
+        return
+      }
+
+      const playback = sourceWidgets[0]
+      let playbackIframe = playback.iframe
+      let playbackWidget = playback.widget
+      let mobileActiveIndex = -1
+      let activeTrackIndex = -1
+      const mobilePreloads = new Map<number, MobileWidgetEntry>()
+      let pendingPrevious: MobileWidgetEntry | null = null
+      let outgoingMobileFrame: MobileWidgetEntry | null = null
+      let transitionTimer: number | null = null
+      let isTransitioning = false
+      playbackIframe.className = 'soundcloudPlayer'
+      playbackIframe.removeAttribute('tabindex')
+      playbackIframe.title = 'SoundCloud-Player: ausgewählter Track'
+      playerSlot.replaceChildren(playbackIframe)
+      sourceWidgets.slice(1).forEach(({ iframe }) => {
+        iframe.src = 'about:blank'
+        iframe.remove()
+      })
+
+      function widgetOptions(autoPlay: boolean): WidgetOptions {
+        return {
+          auto_play: autoPlay,
+          color: 'ffb51b',
+          visual: true,
+          hide_related: true,
+          show_comments: false,
+          show_reposts: false,
+          show_teaser: false,
+        }
+      }
+
+      function createTrackWidgetFrame(index: number): HTMLIFrameElement {
+        const track = tracks[index]
+        const playerUrl = new URL('https://w.soundcloud.com/player/')
+        playerUrl.searchParams.set('url', track.permalink_url)
+        playerUrl.searchParams.set('auto_play', 'false')
+        playerUrl.searchParams.set('color', 'ffb51b')
+        playerUrl.searchParams.set('visual', 'true')
+        playerUrl.searchParams.set('hide_related', 'true')
+        playerUrl.searchParams.set('show_comments', 'false')
+        playerUrl.searchParams.set('show_reposts', 'false')
+        playerUrl.searchParams.set('show_teaser', 'false')
+
+        const iframe = document.createElement('iframe')
+        iframe.className = 'trackEmbeddedPlayer'
+        iframe.src = playerUrl.toString()
+        iframe.title = `SoundCloud-Player: ${track.title} von ${track.artistName}`
+        iframe.allow = 'autoplay'
+        iframe.loading = 'eager'
+        iframe.referrerPolicy = 'strict-origin-when-cross-origin'
+        return iframe
+      }
+
+      function releaseTrackWidget(iframe: HTMLIFrameElement) {
+        iframe.src = 'about:blank'
+        iframe.remove()
+      }
+
+      function createMobileWidgetEntry(index: number): MobileWidgetEntry {
+        const iframe = createTrackWidgetFrame(index)
+        cards[index].querySelector<HTMLElement>('[data-track-widget-slot]')?.replaceChildren(iframe)
+        return { index, iframe, widget: api.Widget(iframe), ready: false }
+      }
+
+      function watchMobileWidget(entry: MobileWidgetEntry, onReady?: () => void) {
+        let settled = false
+        const markReady = () => {
+          if (settled) return
+          settled = true
+          entry.ready = true
+          if (mobilePreloads.get(entry.index) === entry) updateNavigation()
+          onReady?.()
+        }
+
+        entry.widget.bind(api.Widget.Events.READY, markReady)
+        try {
+          entry.widget.getSounds((sounds) => {
+            if (sounds.length > 0) markReady()
+          })
+        } catch {
+          // READY will still settle the entry if the widget has not initialized yet.
+        }
+      }
+
+      function syncMobileWidgets() {
+        const currentTrack = tracks[deckIndex]
+        const currentSlot = cards[deckIndex].querySelector<HTMLElement>('[data-track-widget-slot]')!
+
+        if (mobileActiveIndex < 0) {
+          currentSlot.replaceChildren(playbackIframe)
+          playbackIframe.className = 'trackEmbeddedPlayer'
+          playbackIframe.title = `SoundCloud-Player: ${currentTrack.title} von ${currentTrack.artistName}`
+          if (activeTrackIndex !== deckIndex) {
+            playbackWidget.load(currentTrack.permalink_url, widgetOptions(false))
+            activeTrackIndex = deckIndex
+          }
+          mobileActiveIndex = deckIndex
+        }
+
+        syncMobilePreloads()
+      }
+
+      function syncMobilePreloads() {
+        if (isTransitioning) return
+
+        const firstIndex = deckIndex + 1
+        const lastIndex = Math.min(tracks.length - 1, deckIndex + mobilePreloadAhead)
+        mobilePreloads.forEach((entry, index) => {
+          if (index < firstIndex || index > lastIndex) {
+            cards[index]?.querySelector('[data-track-widget-slot]')?.replaceChildren()
+            releaseTrackWidget(entry.iframe)
+            mobilePreloads.delete(index)
+          }
+        })
+
+        for (let index = firstIndex; index <= lastIndex; index += 1) {
+          if (mobilePreloads.has(index)) continue
+          const entry = createMobileWidgetEntry(index)
+          mobilePreloads.set(index, entry)
+          watchMobileWidget(entry)
+        }
+      }
+
+      function selectTrack(track: TrackWithArtist, autoPlay: boolean) {
+        activeTrackLabel.textContent = `${track.title} · ${track.artistName}`
+        playbackIframe.title = `SoundCloud-Player: ${track.title} von ${track.artistName}`
+        trackGrid.querySelectorAll('.trackCard').forEach((card) => card.classList.remove('is-current'))
+        trackGrid.querySelector(`[data-track-url="${CSS.escape(track.permalink_url)}"]`)?.classList.add('is-current')
+        timeline.querySelectorAll('.timelineItem').forEach((item) => item.classList.remove('is-current'))
+        timeline.querySelector(`[data-track-url="${CSS.escape(track.permalink_url)}"]`)?.classList.add('is-current')
+        activeTrackIndex = tracks.findIndex((item) => item.id === track.id)
+        playbackWidget.load(track.permalink_url, widgetOptions(autoPlay))
+      }
+
+      const cards = tracks.map((track, index) => {
+        const card = createTrackCard(track, index, () => selectTrack(track, true))
+        card.dataset.trackUrl = track.permalink_url
+        return card
+      })
+      trackGrid.replaceChildren(...cards)
+
+      let visibleTimelineCount = 3
+      const renderTimeline = () => {
+        const visibleTracks = tracks.slice(0, visibleTimelineCount)
+        timeline.replaceChildren(...visibleTracks.map((track) => {
+          const item = createTimelineItem(track, () => selectTrack(track, true))
+          if (track.id === tracks[activeTrackIndex]?.id) item.classList.add('is-current')
+          return item
+        }))
+        timelineMore.hidden = visibleTimelineCount >= tracks.length
+      }
+      timelineMore.addEventListener('click', () => {
+        visibleTimelineCount = Math.min(visibleTimelineCount + 5, tracks.length)
+        renderTimeline()
+      })
+      renderTimeline()
+
+      const updateNavigation = () => {
+        if (mobileDeck.matches) {
+          previousButton.disabled = deckIndex <= 0 || isTransitioning
+          nextButton.disabled = deckIndex >= cards.length - 1 || isTransitioning || !mobilePreloads.get(deckIndex + 1)?.ready
+          return
+        }
+        previousButton.disabled = trackGrid.scrollLeft <= 1
+        nextButton.disabled = trackGrid.scrollLeft + trackGrid.clientWidth >= trackGrid.scrollWidth - 1
+      }
+      const scrollByCard = (direction: -1 | 1) => {
+        const cardWidth = trackGrid.querySelector<HTMLElement>('.trackCard')?.getBoundingClientRect().width ?? trackGrid.clientWidth
+        const gap = Number.parseFloat(getComputedStyle(trackGrid).columnGap) || 0
+        const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+        trackGrid.scrollBy({ left: direction * (cardWidth + gap), behavior })
+      }
+
+      let deckIndex = 0
+      function updateMobileDeck() {
+        trackGrid.classList.add('is-deck')
+        activeTrackLabel.textContent = `${tracks[deckIndex].title} · ${tracks[deckIndex].artistName}`
+        cards.forEach((card, index) => {
+          let state = 'coming-right'
+          if (index < deckIndex) state = 'gone-left'
+          else if (index === deckIndex) state = 'front'
+          else if (index === deckIndex + 1) state = 'stack-one'
+          else if (index === deckIndex + 2) state = 'stack-two'
+          else if (index === deckIndex + 3) state = 'stack-three'
+          card.dataset.deckState = state
+          card.inert = index !== deckIndex
+          card.setAttribute('aria-hidden', String(index !== deckIndex))
+          card.classList.toggle('is-current', index === deckIndex)
+        })
+        syncMobileWidgets()
+        const height = Math.max(...cards.map((card) => card.getBoundingClientRect().height))
+        trackGrid.style.height = `${Math.ceil(height + 28)}px`
+        updateNavigation()
+      }
+
+      function syncTrackLayout() {
+        if (mobileDeck.matches) {
+          soundcloudSection.classList.add('is-mobile-deck')
+          if (mobileActiveIndex < 0 && activeTrackIndex >= 0) deckIndex = activeTrackIndex
+          updateMobileDeck()
+          return
+        }
+        soundcloudSection.classList.remove('is-mobile-deck')
+        if (transitionTimer !== null) {
+          window.clearTimeout(transitionTimer)
+          transitionTimer = null
+        }
+        if (outgoingMobileFrame) {
+          cards[outgoingMobileFrame.index]?.querySelector('[data-track-widget-slot]')?.replaceChildren()
+          releaseTrackWidget(outgoingMobileFrame.iframe)
+          outgoingMobileFrame = null
+        }
+        if (pendingPrevious) {
+          cards[pendingPrevious.index]?.querySelector('[data-track-widget-slot]')?.replaceChildren()
+          releaseTrackWidget(pendingPrevious.iframe)
+          pendingPrevious = null
+        }
+        isTransitioning = false
+        mobilePreloads.forEach((entry, index) => {
+          cards[index]?.querySelector('[data-track-widget-slot]')?.replaceChildren()
+          releaseTrackWidget(entry.iframe)
+        })
+        mobilePreloads.clear()
+        if (mobileActiveIndex >= 0) {
+            playbackIframe.className = 'soundcloudPlayer'
+          playerSlot.replaceChildren(playbackIframe)
+          mobileActiveIndex = -1
+        }
+        trackGrid.classList.remove('is-deck')
+        trackGrid.style.height = ''
+        cards.forEach((card) => {
+          delete card.dataset.deckState
+          card.inert = false
+          card.removeAttribute('aria-hidden')
+        })
+        updateNavigation()
+      }
+
+      function moveMobileDeck(direction: -1 | 1) {
+        if (isTransitioning) return
+        if (direction > 0) {
+          const nextEntry = mobilePreloads.get(deckIndex + 1)
+          if (!nextEntry?.ready) return
+          const previousIndex = deckIndex
+          outgoingMobileFrame = { index: previousIndex, iframe: playbackIframe, widget: playbackWidget, ready: true }
+          deckIndex = nextEntry.index
+          playbackIframe = nextEntry.iframe
+          playbackWidget = nextEntry.widget
+          activeTrackIndex = deckIndex
+          mobileActiveIndex = deckIndex
+          mobilePreloads.delete(deckIndex)
+          isTransitioning = true
+          updateMobileDeck()
+          transitionTimer = window.setTimeout(() => {
+            const outgoing = outgoingMobileFrame
+            if (outgoing) {
+              cards[outgoing.index]?.querySelector('[data-track-widget-slot]')?.replaceChildren()
+              releaseTrackWidget(outgoing.iframe)
+              outgoingMobileFrame = null
+            }
+            transitionTimer = null
+            isTransitioning = false
+            updateMobileDeck()
+          }, 420)
+          return
+        }
+
+        if (deckIndex <= 0) return
+        mobilePreloads.forEach((entry, index) => {
+          cards[index]?.querySelector('[data-track-widget-slot]')?.replaceChildren()
+          releaseTrackWidget(entry.iframe)
+        })
+        mobilePreloads.clear()
+
+        const targetIndex = deckIndex - 1
+        pendingPrevious = createMobileWidgetEntry(targetIndex)
+        isTransitioning = true
+        updateNavigation()
+        const pending = pendingPrevious
+        watchMobileWidget(pending, () => {
+          if (pendingPrevious !== pending) return
+          const previousIndex = deckIndex
+          mobilePreloads.set(previousIndex, { index: previousIndex, iframe: playbackIframe, widget: playbackWidget, ready: true })
+          deckIndex = targetIndex
+          playbackIframe = pending.iframe
+          playbackWidget = pending.widget
+          activeTrackIndex = deckIndex
+          mobileActiveIndex = deckIndex
+          pendingPrevious = null
+          updateMobileDeck()
+          transitionTimer = window.setTimeout(() => {
+            transitionTimer = null
+            isTransitioning = false
+            updateMobileDeck()
+          }, 420)
+        })
+      }
+
+      previousButton.addEventListener('click', () => {
+        if (mobileDeck.matches) moveMobileDeck(-1)
+        else scrollByCard(-1)
+      })
+      nextButton.addEventListener('click', () => {
+        if (mobileDeck.matches) moveMobileDeck(1)
+        else scrollByCard(1)
+      })
+
+      trackGrid.addEventListener('scroll', updateNavigation, { passive: true })
+      mobileDeck.addEventListener('change', syncTrackLayout)
+      window.addEventListener('resize', syncTrackLayout)
+
+      let swipeStart: { x: number; y: number } | null = null
+      trackGrid.addEventListener('pointerdown', (event) => {
+        if (!mobileDeck.matches || (event.target as HTMLElement).closest('button, a')) return
+        swipeStart = { x: event.clientX, y: event.clientY }
+      })
+      trackGrid.addEventListener('pointerup', (event) => {
+        if (!mobileDeck.matches || !swipeStart) return
+        const deltaX = event.clientX - swipeStart.x
+        const deltaY = event.clientY - swipeStart.y
+        swipeStart = null
+        if (Math.abs(deltaX) > 45 && Math.abs(deltaX) > Math.abs(deltaY)) {
+          moveMobileDeck(deltaX < 0 ? 1 : -1)
+        }
+      })
+      trackGrid.addEventListener('pointercancel', () => { swipeStart = null })
+      status.textContent = `${tracks.length} Tracks`
+      selectTrack(tracks[0], false)
+      syncTrackLayout()
+    }
+
+    initialize().catch((error) => {
+      console.error('[soundcloud] Could not load track feed:', error)
+      status.textContent = 'SoundCloud-Uploads konnten gerade nicht geladen werden.'
+    })
+  }
+</script>
+
+<style is:global>
+  .soundcloud:not(.is-mobile-deck) .trackNav,
+  .soundcloud:not(.is-mobile-deck) .soundcloudGrid {
+    display: none;
+  }
+  .soundcloud .soundcloudTimeline {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+  }
+  .soundcloud .timelineItem {
+    display: grid;
+    grid-template-columns: 5rem 4.25rem minmax(0, 1fr) 2.75rem;
+    gap: 1rem;
+    align-items: center;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    transition: background-color 0.18s ease;
+  }
+  .soundcloud .timelineItem:hover {
+    background: rgba(255, 255, 255, 0.035);
+  }
+  .soundcloud .timelineItem.is-current .timelineTitle {
+    color: var(--amber, #ffb51b);
+  }
+  .soundcloud .timelineDate {
+    color: var(--text-soft, #aaa7a0);
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  .soundcloud .timelineCover {
+    width: 4.25rem;
+    aspect-ratio: 1;
+    overflow: hidden;
+    background: linear-gradient(135deg, #332313, #111);
+  }
+  .soundcloud .timelineCover img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .soundcloud .timelineCopy {
+    min-width: 0;
+  }
+  .soundcloud .timelineTitle {
+    overflow-wrap: anywhere;
+    margin: 0 0 0.25rem;
+    color: var(--text, #f3efe7);
+    font-family: var(--narrow, inherit);
+    font-size: 1.05rem;
+    line-height: 1.25;
+  }
+  .soundcloud .timelineMeta {
+    display: block;
+    color: var(--text-soft, #aaa7a0);
+    font-size: 0.76rem;
+  }
+  .soundcloud .timelineActions {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .soundcloud .timelineActions button {
+    display: grid;
+    place-items: center;
+    width: 2.4rem;
+    aspect-ratio: 1;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--amber, #ffb51b);
+    color: #101010;
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .soundcloud .timelineActions button:hover,
+  .soundcloud .timelineActions button:focus-visible {
+    background: #f3efe7;
+  }
+  .soundcloud .timelineMore {
+    display: block;
+    min-height: 2.5rem;
+    margin: 1.25rem auto 0;
+    padding: 0.55rem 1rem;
+    border: 1px solid rgba(255, 181, 27, 0.65);
+    background: transparent;
+    color: var(--amber, #ffb51b);
+    font: inherit;
+    font-size: 0.82rem;
+    cursor: pointer;
+  }
+  .soundcloud .timelineMore:hover,
+  .soundcloud .timelineMore:focus-visible {
+    background: var(--amber, #ffb51b);
+    color: #101010;
+  }
+  .soundcloud .timelineMore[hidden] {
+    display: none;
+  }
+  .soundcloud .soundcloudPlayer {
+    display: block;
+    width: 100%;
+    height: 360px;
+    border: 0;
+  }
+  .soundcloud .trackWidgetSlot {
+    display: none;
+  }
+  .soundcloud .trackEmbeddedPlayer {
+    display: block;
+    width: 100%;
+    height: 280px;
+    border: 0;
+    background: #111;
+  }
+  .soundcloud .trackCard {
+    flex: 0 0 min(18rem, calc((100% - 2rem) / 3));
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid #303030;
+    background: #111;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+  }
+  .soundcloud .trackCard.is-current {
+    border-color: var(--amber, #ffb51b);
+    background: #18140e;
+  }
+  .soundcloud .trackArtwork {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    background: linear-gradient(140deg, #332313, #111);
+  }
+  .soundcloud .trackInfo {
+    padding: 0.85rem;
+  }
+  .soundcloud .trackArtist {
+    display: block;
+    margin-bottom: 0.35rem;
+    color: var(--amber, #ffb51b);
+    font-size: 0.72rem;
+    font-weight: 750;
+  }
+  .soundcloud .trackInfo h3 {
+    overflow-wrap: anywhere;
+    min-height: 2.6em;
+    margin: 0 0 0.5rem;
+    color: var(--text, #f3efe7);
+    font-family: var(--narrow, inherit);
+    font-size: 1.15rem;
+    line-height: 1.25;
+  }
+  .soundcloud .trackDate {
+    display: block;
+    margin-bottom: 0.75rem;
+    color: var(--text-soft, #aaa7a0);
+    font-size: 0.75rem;
+  }
+  .soundcloud .trackActions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .soundcloud .trackPlay,
+  .soundcloud .trackLink {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.4rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--amber, #ffb51b);
+    color: var(--amber, #ffb51b);
+    background: transparent;
+    font: inherit;
+    font-size: 0.78rem;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .soundcloud .trackPlay:hover,
+  .soundcloud .trackPlay:focus-visible {
+    color: #101010;
+    background: var(--amber, #ffb51b);
+  }
+  .soundcloud .trackLink {
+    border-color: #444;
+    color: var(--text-soft, #aaa7a0);
+  }
+  .soundcloud .trackLink:hover,
+  .soundcloud .trackLink:focus-visible {
+    border-color: var(--amber, #ffb51b);
+    color: var(--amber, #ffb51b);
+  }
+  @media (max-width: 620px) {
+    .soundcloud .timelineMore {
+      display: none;
+    }
+    .soundcloud .soundcloudTimeline {
+      display: none;
+    }
+    .soundcloud.is-mobile-deck .trackNav {
+      display: flex;
+    }
+    .soundcloud.is-mobile-deck .soundcloudGrid.is-deck {
+      display: block;
+    }
+    .soundcloud .soundcloudPlayer {
+      height: 260px;
+    }
+    .soundcloud.is-mobile-deck .soundcloudPlayback {
+      display: none;
+    }
+    .soundcloud .trackWidgetSlot {
+      display: block;
+    }
+    .soundcloud .trackInfo {
+      display: grid;
+      gap: 0.25rem;
+      padding: 0.65rem 0.75rem;
+      touch-action: pan-y;
+    }
+    .soundcloud .trackArtist {
+      margin: 0;
+    }
+    .soundcloud .trackInfo h3 {
+      min-height: 0;
+      margin: 0;
+      font-size: 0.95rem;
+    }
+    .soundcloud .trackDate,
+    .soundcloud .trackActions {
+      display: none;
+    }
+    .soundcloud .trackCard[data-deck-state='front'] .trackArtwork,
+    .soundcloud .trackCard[data-deck-state='stack-one'] .trackArtwork,
+    .soundcloud .trackCard[data-deck-state='stack-two'] .trackArtwork,
+    .soundcloud .trackCard[data-deck-state='stack-three'] .trackArtwork {
+      display: none;
+    }
+    .soundcloud .trackEmbeddedPlayer {
+      height: 280px;
+    }
+    .soundcloud .trackCard {
+      flex-basis: 100%;
+      box-shadow: 0.45rem 0.45rem 0 #281c10, 0.8rem 0.8rem 0 #17120d;
+    }
+    .soundcloud .soundcloudGrid.is-deck {
+      position: relative;
+      display: block;
+      overflow: hidden;
+      padding: 0.75rem 1rem 1rem 0;
+      touch-action: pan-y;
+    }
+    .soundcloud .soundcloudGrid.is-deck .trackCard {
+      position: absolute;
+      top: 0.25rem;
+      right: 1rem;
+      left: 0;
+      width: auto;
+      flex: none;
+      scroll-snap-align: none;
+      box-shadow: 0 1rem 2rem rgba(0, 0, 0, 0.35);
+      transition: transform 0.38s cubic-bezier(0.2, 0.75, 0.25, 1), opacity 0.3s ease;
+    }
+    .soundcloud .soundcloudGrid.is-deck .trackCard[data-deck-state='front'] {
+      z-index: 3;
+      opacity: 1;
+      pointer-events: auto;
+      right: 2.5rem;
+      transform: translate3d(0, 0, 0) rotate(0);
+    }
+    .soundcloud .soundcloudGrid.is-deck .trackCard[data-deck-state='stack-one'] {
+      z-index: 2;
+      opacity: 1;
+      pointer-events: none;
+      border-color: rgba(255, 181, 27, 0.55);
+      transform: translate3d(1.25rem, 1.1rem, 0) rotate(1deg) scale(0.96);
+    }
+    .soundcloud .soundcloudGrid.is-deck .trackCard[data-deck-state='stack-two'] {
+      z-index: 1;
+      opacity: 1;
+      pointer-events: none;
+      border-color: rgba(255, 181, 27, 0.35);
+      transform: translate3d(2.5rem, 2rem, 0) rotate(2deg) scale(0.92);
+    }
+    .soundcloud .soundcloudGrid.is-deck .trackCard[data-deck-state='stack-three'] {
+      z-index: 0;
+      opacity: 0.86;
+      pointer-events: none;
+      border-color: rgba(255, 181, 27, 0.22);
+      transform: translate3d(3.75rem, 2.8rem, 0) rotate(3deg) scale(0.88);
+    }
+    .soundcloud .soundcloudGrid.is-deck .trackCard[data-deck-state='gone-left'] {
+      z-index: 4;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate3d(-115%, 0, 0) rotate(-5deg);
+    }
+    .soundcloud .soundcloudGrid.is-deck .trackCard[data-deck-state='coming-right'] {
+      z-index: 0;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate3d(115%, 0, 0) rotate(5deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .soundcloud .soundcloudGrid.is-deck .trackCard { transition: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .soundcloud .trackCard { transition: none; }
+  }
+</style>
