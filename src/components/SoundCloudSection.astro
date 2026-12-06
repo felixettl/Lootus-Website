@@ -403,6 +403,19 @@ const artists = await fetchSoundCloudArtists()
       })
     }
 
+    function createPlayIcon(): SVGSVGElement {
+      const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+      icon.setAttribute('viewBox', '0 0 16 16')
+      icon.setAttribute('width', '14')
+      icon.setAttribute('height', '14')
+      icon.setAttribute('aria-hidden', 'true')
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+      path.setAttribute('d', 'M5 3.5v9l7-4.5-7-4.5z')
+      path.setAttribute('fill', 'currentColor')
+      icon.append(path)
+      return icon
+    }
+
     function createTrackCard(track: TrackWithArtist, index: number, onPlay: () => void): HTMLElement {
       const card = document.createElement('article')
       card.className = 'trackCard'
@@ -444,7 +457,7 @@ const artists = await fetchSoundCloudArtists()
       const play = document.createElement('button')
       play.className = 'trackPlay'
       play.type = 'button'
-      play.textContent = '▶ Abspielen'
+      play.append(createPlayIcon(), document.createTextNode('Abspielen'))
       play.setAttribute('aria-label', `${track.title} von ${track.artistName} abspielen`)
       play.addEventListener('click', onPlay)
       actions.append(play)
@@ -506,7 +519,7 @@ const artists = await fetchSoundCloudArtists()
       actions.className = 'timelineActions'
       const play = document.createElement('button')
       play.type = 'button'
-      play.textContent = '▶'
+      play.append(createPlayIcon())
       play.setAttribute('aria-label', `${track.title} von ${track.artistName} abspielen`)
       play.title = 'Abspielen'
       play.addEventListener('click', onPlay)
@@ -864,13 +877,27 @@ const artists = await fetchSoundCloudArtists()
       mobileDeck.addEventListener('change', syncTrackLayout)
       window.addEventListener('resize', syncTrackLayout)
 
-      let swipeStart: { x: number; y: number } | null = null
+      let swipeStart: { x: number; y: number; pointerId: number } | null = null
       trackGrid.addEventListener('pointerdown', (event) => {
-        if (!mobileDeck.matches || (event.target as HTMLElement).closest('button, a')) return
-        swipeStart = { x: event.clientX, y: event.clientY }
+        const target = event.target as HTMLElement
+        if (
+          !mobileDeck.matches ||
+          !event.isPrimary ||
+          event.button > 0 ||
+          !target.closest('.trackCard[data-deck-state="front"]') ||
+          target.closest('button, a')
+        ) return
+        swipeStart = { x: event.clientX, y: event.clientY, pointerId: event.pointerId }
+        if (event.isTrusted) {
+          try {
+            trackGrid.setPointerCapture(event.pointerId)
+          } catch {
+            // Continue without capture when the browser does not support it here.
+          }
+        }
       })
       trackGrid.addEventListener('pointerup', (event) => {
-        if (!mobileDeck.matches || !swipeStart) return
+        if (!mobileDeck.matches || !swipeStart || event.pointerId !== swipeStart.pointerId) return
         const deltaX = event.clientX - swipeStart.x
         const deltaY = event.clientY - swipeStart.y
         swipeStart = null
@@ -879,6 +906,7 @@ const artists = await fetchSoundCloudArtists()
         }
       })
       trackGrid.addEventListener('pointercancel', () => { swipeStart = null })
+      trackGrid.addEventListener('lostpointercapture', () => { swipeStart = null })
       status.textContent = `${tracks.length} Tracks`
       selectTrack(tracks[0], false)
       syncTrackLayout()
@@ -1115,7 +1143,13 @@ const artists = await fetchSoundCloudArtists()
       display: grid;
       gap: 0.25rem;
       padding: 0.65rem 0.75rem;
+      cursor: grab;
       touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .soundcloud .trackInfo:active {
+      cursor: grabbing;
     }
     .soundcloud .trackArtist {
       margin: 0;
