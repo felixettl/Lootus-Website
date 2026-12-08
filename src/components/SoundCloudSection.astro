@@ -372,7 +372,7 @@ const artists = await fetchSoundCloudArtists()
     const consentButton = root.querySelector<HTMLButtonElement>('[data-load-soundcloud]')!
     const revokeButton = root.querySelector<HTMLButtonElement>('[data-revoke-soundcloud]')!
     const mobileDeck = window.matchMedia('(max-width: 620px)')
-    const mobilePreloadAhead = 3
+    const mobilePreloadDistance = 3
 
     function loadWidgetApi(): Promise<SoundCloudApi> {
       const soundCloudWindow = window as Window & { SC?: SoundCloudApi }
@@ -679,10 +679,10 @@ const artists = await fetchSoundCloudArtists()
       function syncMobilePreloads() {
         if (isTransitioning) return
 
-        const firstIndex = deckIndex + 1
-        const lastIndex = Math.min(tracks.length - 1, deckIndex + mobilePreloadAhead)
+        const firstIndex = Math.max(0, deckIndex - mobilePreloadDistance)
+        const lastIndex = Math.min(tracks.length - 1, deckIndex + mobilePreloadDistance)
         mobilePreloads.forEach((entry, index) => {
-          if (index < firstIndex || index > lastIndex) {
+          if (index === deckIndex || index < firstIndex || index > lastIndex) {
             cards[index]?.querySelector('[data-track-widget-slot]')?.replaceChildren()
             releaseTrackWidget(entry.iframe)
             mobilePreloads.delete(index)
@@ -690,6 +690,7 @@ const artists = await fetchSoundCloudArtists()
         })
 
         for (let index = firstIndex; index <= lastIndex; index += 1) {
+          if (index === deckIndex) continue
           if (mobilePreloads.has(index)) continue
           const entry = createMobileWidgetEntry(index)
           mobilePreloads.set(index, entry)
@@ -733,7 +734,7 @@ const artists = await fetchSoundCloudArtists()
 
       const updateNavigation = () => {
         if (mobileDeck.matches) {
-          previousButton.disabled = deckIndex <= 0 || isTransitioning
+          previousButton.disabled = deckIndex <= 0 || isTransitioning || !mobilePreloads.get(deckIndex - 1)?.ready
           nextButton.disabled = deckIndex >= cards.length - 1 || isTransitioning || !mobilePreloads.get(deckIndex + 1)?.ready
           return
         }
@@ -812,62 +813,24 @@ const artists = await fetchSoundCloudArtists()
 
       function moveMobileDeck(direction: -1 | 1) {
         if (isTransitioning) return
-        if (direction > 0) {
-          const nextEntry = mobilePreloads.get(deckIndex + 1)
-          if (!nextEntry?.ready) return
-          const previousIndex = deckIndex
-          outgoingMobileFrame = { index: previousIndex, iframe: playbackIframe, widget: playbackWidget, ready: true }
-          deckIndex = nextEntry.index
-          playbackIframe = nextEntry.iframe
-          playbackWidget = nextEntry.widget
-          activeTrackIndex = deckIndex
-          mobileActiveIndex = deckIndex
-          mobilePreloads.delete(deckIndex)
-          isTransitioning = true
-          updateMobileDeck()
-          transitionTimer = window.setTimeout(() => {
-            const outgoing = outgoingMobileFrame
-            if (outgoing) {
-              cards[outgoing.index]?.querySelector('[data-track-widget-slot]')?.replaceChildren()
-              releaseTrackWidget(outgoing.iframe)
-              outgoingMobileFrame = null
-            }
-            transitionTimer = null
-            isTransitioning = false
-            updateMobileDeck()
-          }, 420)
-          return
-        }
-
-        if (deckIndex <= 0) return
-        mobilePreloads.forEach((entry, index) => {
-          cards[index]?.querySelector('[data-track-widget-slot]')?.replaceChildren()
-          releaseTrackWidget(entry.iframe)
-        })
-        mobilePreloads.clear()
-
-        const targetIndex = deckIndex - 1
-        pendingPrevious = createMobileWidgetEntry(targetIndex)
+        const target = mobilePreloads.get(deckIndex + direction)
+        if (!target?.ready) return
+        // The outgoing player stays loaded as the preload on the opposite side.
+        const outgoing: MobileWidgetEntry = { index: deckIndex, iframe: playbackIframe, widget: playbackWidget, ready: true }
+        mobilePreloads.delete(target.index)
+        mobilePreloads.set(outgoing.index, outgoing)
+        deckIndex = target.index
+        playbackIframe = target.iframe
+        playbackWidget = target.widget
+        activeTrackIndex = deckIndex
+        mobileActiveIndex = deckIndex
         isTransitioning = true
-        updateNavigation()
-        const pending = pendingPrevious
-        watchMobileWidget(pending, () => {
-          if (pendingPrevious !== pending) return
-          const previousIndex = deckIndex
-          mobilePreloads.set(previousIndex, { index: previousIndex, iframe: playbackIframe, widget: playbackWidget, ready: true })
-          deckIndex = targetIndex
-          playbackIframe = pending.iframe
-          playbackWidget = pending.widget
-          activeTrackIndex = deckIndex
-          mobileActiveIndex = deckIndex
-          pendingPrevious = null
+        updateMobileDeck()
+        transitionTimer = window.setTimeout(() => {
+          transitionTimer = null
+          isTransitioning = false
           updateMobileDeck()
-          transitionTimer = window.setTimeout(() => {
-            transitionTimer = null
-            isTransitioning = false
-            updateMobileDeck()
-          }, 420)
-        })
+        }, 420)
       }
 
       previousButton.addEventListener('click', () => {
