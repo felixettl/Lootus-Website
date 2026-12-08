@@ -37,6 +37,13 @@ export const event = defineType({
     defineField({ name: 'lineup', title: 'Line-up', type: 'array', of: [{ type: 'string' }] }),
     defineField({ name: 'text', title: 'Beschreibung', type: 'text', rows: 4 }),
     defineField({
+      name: 'detailedDescription',
+      title: 'Ausführliche Beschreibung (Events-Seite)',
+      type: 'text',
+      rows: 8,
+      description: 'Wird zusätzlich auf der Events-Seite angezeigt, nicht im Programm auf der Startseite.',
+    }),
+    defineField({
       name: 'tickets',
       title: 'Ticket-Link',
       type: 'url',

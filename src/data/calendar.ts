@@ -16,6 +16,7 @@ export interface CalendarEvent {
   lineup: string[]
   genre: string
   text: string
+  detailedDescription: string
   tickets: string
   image: string
   status: 'upcoming' | 'past'
@@ -34,8 +35,7 @@ function formatTime(startsAt: string, endsAt?: string) {
   return endsAt ? `${fmt(startsAt)} – ${fmt(endsAt)}` : fmt(startsAt)
 }
 
-const QUERY = `*[_type == "event" && dateTime(coalesce(endsAt, startsAt)) >= dateTime($from)]
-  | order(startsAt asc)[0...$limit] {
+const EVENT_FIELDS = `{
   "id": _id,
   title,
   startsAt,
@@ -47,9 +47,15 @@ const QUERY = `*[_type == "event" && dateTime(coalesce(endsAt, startsAt)) >= dat
   price,
   lineup,
   text,
+  detailedDescription,
   tickets,
   "image": image.asset._ref
 }`
+
+const UPCOMING_EVENTS = `*[_type == "event" && dateTime(coalesce(endsAt, startsAt)) >= dateTime($from)]
+  | order(startsAt asc)`
+const QUERY = `${UPCOMING_EVENTS}[0...$limit] ${EVENT_FIELDS}`
+const ALL_EVENTS_QUERY = `${UPCOMING_EVENTS} ${EVENT_FIELDS}`
 
 function toEvent(row: any): CalendarEvent {
   const date = berlinDate(new Date(row.startsAt))
@@ -66,23 +72,38 @@ function toEvent(row: any): CalendarEvent {
     lineup: row.lineup ?? [],
     genre: row.genre ?? '',
     text: row.text ?? '',
+    detailedDescription: row.detailedDescription ?? '',
     tickets: row.tickets ?? '',
     image: row.image ?? '',
     status: new Date(row.endsAt || row.startsAt) > new Date() ? 'upcoming' : 'past',
   }
 }
 
-export const fetchEvents = createCache<CalendarEvent[]>(async (previous) => {
+async function loadEvents(
+  previous: CalendarEvent[] | undefined,
+  query: string,
+  limit?: number,
+  label = 'events',
+): Promise<CalendarEvent[]> {
   try {
     // Over-fetch from 36h ago so events running into today are included, then trim by Berlin date.
-    const rows = await sanity.fetch<any[]>(QUERY, {
+    const rows = await sanity.fetch<any[]>(query, {
       from: new Date(Date.now() - 36 * 3600 * 1000).toISOString(),
-      limit: MAX_EVENTS + 10,
+      ...(limit === undefined ? {} : { limit: limit + 10 }),
     })
     const today = berlinDate(new Date())
-    return rows.map(toEvent).filter((event) => event.date >= today).slice(0, MAX_EVENTS)
+    const events = rows.map(toEvent).filter((event) => event.date >= today)
+    return limit === undefined ? events : events.slice(0, limit)
   } catch (err) {
-    console.error('[sanity] events fetch failed:', err)
+    console.error(`[sanity] ${label} fetch failed:`, err)
     return previous ?? []
   }
-})
+}
+
+export const fetchEvents = createCache<CalendarEvent[]>((previous) =>
+  loadEvents(previous, QUERY, MAX_EVENTS),
+)
+
+export const fetchAllEvents = createCache<CalendarEvent[]>((previous) =>
+  loadEvents(previous, ALL_EVENTS_QUERY, undefined, 'full events'),
+)

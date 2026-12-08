@@ -1,0 +1,321 @@
+---
+import Base from '../layouts/Base.astro'
+import TopBar from '../components/TopBar.astro'
+import Photo from '../components/Photo.astro'
+import Footer from '../components/Footer.astro'
+import { fetchAllEvents } from '../data/calendar'
+import { imageUrl } from '../lib/sanity'
+import '../styles/global.css'
+import '../styles/afterglow.css'
+
+const events = await fetchAllEvents()
+---
+
+<Base description="Alle kommenden Events des Lootus Kollektivs aus Konstanz.">
+  <div class="root">
+    <TopBar />
+    <div class="shell">
+      <main class="eventsPage">
+        <header class="eventsIntro" data-animate="rise" data-mount>
+          <span class="eventsEyebrow">Lootus Kollektiv · Konstanz</span>
+          <h1>Events</h1>
+          <p>Alle kommenden Veranstaltungen auf einen Blick.</p>
+        </header>
+
+        {events.length === 0 ? (
+          <p class="eventsEmpty">Aktuell sind keine Events geplant. Schau bald wieder vorbei.</p>
+        ) : (
+          <ol class="eventList">
+            {events.map((event, index) => (
+              <li id={event.id} class="eventItem" data-animate="rise" data-scroll style={`--delay:${Math.min(index, 6) * 0.04}s`}>
+                <article class:list={['eventCard', index % 2 === 1 && 'eventCardReversed']}>
+                  {event.image ? (
+                    <div class="eventPosterFrame">
+                      <Photo
+                        src={imageUrl(event.image, 1800)}
+                        alt={[event.title, event.place].filter(Boolean).join(', ')}
+                        class="eventPoster"
+                        position="center"
+                        shade="bottom"
+                        grain={false}
+                        seed={30 + index}
+                      />
+                    </div>
+                  ) : (
+                    <div class="eventPosterFrame eventPosterEmpty" aria-label="Kein Poster vorhanden">
+                      <span>Lootus Kollektiv</span>
+                    </div>
+                  )}
+
+                  <div class="eventCopy">
+                    <div class="eventMetaTop">
+                      <span>Event {String(index + 1).padStart(2, '0')}</span>
+                      <span class:list={['eventStatus', event.status === 'upcoming' && 'isUpcoming']}>
+                        {event.status === 'upcoming' ? 'Kommend' : 'Gewesen'}
+                      </span>
+                    </div>
+                    <h2>{event.title}</h2>
+
+                    <dl class="eventFacts">
+                      <div>
+                        <dt>Datum</dt>
+                        <dd>{event.dateLabel}</dd>
+                      </div>
+                      {event.time && (
+                        <div>
+                          <dt>Uhrzeit</dt>
+                          <dd>{event.time} Uhr</dd>
+                        </div>
+                      )}
+                      {event.venue && (
+                        <div>
+                          <dt>Location</dt>
+                          <dd>{event.venue}</dd>
+                        </div>
+                      )}
+                      {event.place && (
+                        <div>
+                          <dt>Ort</dt>
+                          <dd>{event.place}</dd>
+                        </div>
+                      )}
+                      {event.genre && (
+                        <div>
+                          <dt>Genre</dt>
+                          <dd>{event.genre}</dd>
+                        </div>
+                      )}
+                      {event.price && (
+                        <div>
+                          <dt>Preis</dt>
+                          <dd>{event.price}</dd>
+                        </div>
+                      )}
+                    </dl>
+
+                    <div class="eventLineup">
+                      <h3>Line-up</h3>
+                      {event.lineup.length > 0 ? (
+                        <ul>
+                          {event.lineup.map((act) => <li>{act}</li>)}
+                        </ul>
+                      ) : (
+                        <p>Das Line-up wird bald bekannt gegeben.</p>
+                      )}
+                    </div>
+
+                    {event.detailedDescription && (
+                      <p class="eventDescription">{event.detailedDescription}</p>
+                    )}
+
+                    {event.tickets && (
+                      <a class="eventTickets" href={event.tickets} target="_blank" rel="noopener noreferrer">
+                        Tickets →
+                      </a>
+                    )}
+                  </div>
+                </article>
+              </li>
+            ))}
+          </ol>
+        )}
+      </main>
+    </div>
+    <Footer />
+  </div>
+</Base>
+
+<style>
+  .eventsPage {
+    padding: clamp(2.5rem, 8vh, 6rem) 0 clamp(4rem, 12vh, 8rem);
+  }
+
+  .eventsIntro {
+    padding: 1rem 0 clamp(2rem, 6vw, 4.5rem);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .eventsEyebrow,
+  .eventMetaTop,
+  .eventFacts dt,
+  .eventLineup h3 {
+    font-size: var(--label-size);
+    letter-spacing: var(--label-tracking);
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .eventsIntro h1 {
+    margin: 1.1rem 0 0;
+    font-family: var(--display);
+    font-size: clamp(3rem, 9vw, 7rem);
+    font-weight: 400;
+    line-height: 0.9;
+    text-transform: uppercase;
+  }
+
+  .eventsIntro p,
+  .eventsEmpty {
+    color: var(--muted);
+    font-size: var(--caption-size);
+    letter-spacing: var(--caption-tracking);
+  }
+
+  .eventList {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .eventItem {
+    scroll-margin-top: 6rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .eventCard {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    align-items: center;
+    gap: clamp(2rem, 7vw, 7rem);
+    padding: clamp(2.5rem, 7vw, 6rem) 0;
+  }
+
+  .eventCardReversed .eventPosterFrame { order: 2; }
+  .eventCardReversed .eventCopy { order: 1; }
+
+  .eventPosterFrame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    max-height: 78vh;
+  }
+
+  .eventPosterFrame :global(.eventPoster) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+  }
+
+  .eventPosterFrame :global(.photoImg) {
+    filter: grayscale(0.2) contrast(1.04) brightness(0.86);
+  }
+
+  .eventPosterFrame :global(.photoDuo) {
+    display: none;
+  }
+
+  .eventPosterEmpty {
+    display: grid;
+    place-items: center;
+    background: var(--ink-deep);
+    border: 1px solid var(--line);
+    color: var(--muted);
+    font-family: var(--display);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .eventMetaTop {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .eventStatus.isUpcoming { color: var(--amber); }
+
+  .eventCopy h2 {
+    margin: 1.4rem 0 clamp(1.5rem, 4vw, 2.8rem);
+    font-family: var(--narrow);
+    font-size: clamp(2.5rem, 5.2vw, 5rem);
+    font-weight: 400;
+    line-height: 0.98;
+    text-transform: uppercase;
+  }
+
+  .eventFacts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.3rem 2rem;
+    margin: 0;
+    padding-bottom: 1.7rem;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .eventFacts div { min-width: 0; }
+  .eventFacts dt { margin-bottom: 0.4rem; }
+  .eventFacts dd {
+    margin: 0;
+    font-size: var(--caption-size);
+    letter-spacing: var(--caption-tracking);
+    line-height: 1.5;
+    color: var(--text);
+  }
+
+  .eventLineup { padding: 1.5rem 0 0; }
+  .eventLineup h3 { margin: 0 0 0.8rem; }
+  .eventLineup ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .eventLineup li,
+  .eventLineup p {
+    margin: 0;
+    color: var(--text-soft);
+    font-size: var(--caption-size);
+    letter-spacing: var(--caption-tracking);
+    line-height: 1.6;
+  }
+  .eventLineup p { color: var(--muted); }
+
+  .eventDescription {
+    max-width: 58ch;
+    margin: 1.7rem 0 0;
+    color: var(--text-soft);
+    font-size: var(--caption-size);
+    letter-spacing: var(--caption-tracking);
+    line-height: 1.8;
+    white-space: pre-line;
+  }
+
+  .eventTickets {
+    display: inline-block;
+    margin-top: 1.5rem;
+    padding: 0.55rem 0.9rem;
+    border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent);
+    color: var(--amber);
+    font-size: var(--label-size);
+    letter-spacing: var(--label-tracking);
+    text-transform: uppercase;
+    transition: background 0.3s var(--ease), border-color 0.3s var(--ease);
+  }
+
+  .eventTickets:hover {
+    background: rgba(251, 169, 25, 0.1);
+    border-color: var(--amber);
+  }
+
+  @media (max-width: 680px) {
+    .eventCard {
+      grid-template-columns: 1fr;
+      gap: 1.8rem;
+    }
+
+    .eventCardReversed .eventPosterFrame,
+    .eventCardReversed .eventCopy { order: initial; }
+
+    .eventPosterFrame {
+      width: min(100%, 28rem);
+      max-height: none;
+    }
+
+    .eventCopy h2 { margin-top: 1.1rem; }
+  }
+</style>
