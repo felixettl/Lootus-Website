@@ -20,15 +20,9 @@ export const legalPage = defineType({
     defineField({ name: 'title', title: 'Überschrift (H1)', type: 'string', validation: (rule) => rule.required() }),
     defineField({ name: 'seoDescription', title: 'Beschreibung (Meta)', type: 'string' }),
     defineField({
-      name: 'html',
-      title: 'HTML-Inhalt',
-      description: 'Gesamter Text als HTML (z. B. <h2>, <p>, <ul>). Wenn befüllt, werden die Abschnitte unten ignoriert.',
-      type: 'text',
-      rows: 30,
-    }),
-    defineField({
       name: 'sections',
-      title: 'Abschnitte (nur wenn kein HTML-Inhalt)',
+      title: 'Abschnitte',
+      description: 'Bevorzugte Inhaltsform. Wenn Abschnitte vorhanden sind, werden sie statt des HTML-Inhalts angezeigt.',
       type: 'array',
       of: [
         defineArrayMember({
@@ -81,6 +75,13 @@ export const legalPage = defineType({
           preview: { select: { title: 'heading' } },
         }),
       ],
+    }),
+    defineField({
+      name: 'html',
+      title: 'HTML-Inhalt (Alternative)',
+      description: 'Wird nur angezeigt, wenn keine Abschnitte gepflegt sind. Gesamter Text als HTML (z. B. <h2>, <p>, <ul>).',
+      type: 'text',
+      rows: 30,
     }),
     defineField({
       name: 'credits',

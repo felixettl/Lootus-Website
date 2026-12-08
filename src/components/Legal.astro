@@ -22,14 +22,12 @@ const { page, fallbackTitle } = Astro.props
 
         {!page && <p>Dieser Inhalt ist derzeit nicht verfügbar.</p>}
 
-        {page?.html && <Fragment set:html={page.html} />}
-
-        {!page?.html && page?.sections.map((section) => (
+        {page?.sections.length ? page.sections.map((section) => (
           <>
             <h2 id={section.anchor || undefined}>{section.heading}</h2>
             <Fragment set:html={section.html} />
           </>
-        ))}
+        )) : page?.html && <Fragment set:html={page.html} />}
 
         {page && page.credits.length > 0 && (
           <>
