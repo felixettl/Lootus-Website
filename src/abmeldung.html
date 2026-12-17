@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,"><title>Abmeldeformular · Amt für Ausreden</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:grid;place-items:center;padding:24px 14px;background:radial-gradient(#bbc4d5 .9px,transparent 1px) 0 0/16px 16px,#e6ebf4;color:#172447;font:16px/1.45 Arial,sans-serif}
+main{width:min(100%,540px);min-width:0;background:#fffefa;padding:clamp(20px,5vw,42px);border:1px solid #aeb8cc;box-shadow:5px 6px #fffefa,6px 7px #adb6ca,0 16px 45px #1627541a}
+header{display:flex;align-items:center;gap:12px;color:#234ad0;border-bottom:2px solid;padding-bottom:18px;font:bold 13px monospace;letter-spacing:1px}
+svg{width:38px;flex:none}
+b{margin-left:auto;border:2px solid;padding:4px 8px;transform:rotate(-6deg);color:#bf4128;white-space:nowrap}
+h1{font-size:clamp(23px,6.6vw,43px);letter-spacing:-.055em;margin:24px 0 0}
+p{margin:2px 0 26px;color:#515e78}
+label{display:block;font-weight:bold;margin:18px 0 6px}
+input,textarea,button{display:block;width:100%;font:inherit;padding:13px;border:1px solid #a4adc1;border-radius:5px;color:inherit}
+textarea{resize:vertical;min-height:115px}
+:focus-visible{outline:3px solid #789eff;outline-offset:2px}
+button{background:#234ad0;color:white;border:none;font-weight:bold;margin:22px 0 0;cursor:pointer}
+button:hover{background:#1533a7}
+button:disabled{opacity:.7}
+output{display:block;overflow-wrap:anywhere;font-weight:bold;color:#ad3625}
+output:empty{display:none}
+output:not(:empty){margin-top:20px;padding:12px;border:2px dashed}
+small{display:block;color:#59657c;margin-top:20px;font-size:13px}
+</style>
+<main>
+<header><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M3 14L20 4l17 10H3M8 18v12m8-12v12m8-12v12m8-12v12M3 35h34"/></svg>AMT FÜR AUSREDEN <b>§ 5/5</b></header>
+<h1>Abmeldeformular</h1>
+<p>Nur 5 von 5 Punkten zählen. Auch bei Regen.</p>
+<form>
+<label for="person">Name</label>
+<input id="person" required maxlength="60" placeholder="Dein Vorname">
+<label for="grund">Grund für die Absage</label>
+<textarea id="grund" required maxlength="600" placeholder="Meine Katze schläft auf mir …"></textarea>
+<button>Prüfen</button>
+<output aria-live="polite"></output>
+</form>
+<small>Nur zum Spaß. Es wird keine Absage verschickt. Nur der Grund geht zur Prüfung an den Server und bei aktivierter KI an Claude. Bitte keine sensiblen Details angeben.</small>
+</main>
+<script>
+const form=document.querySelector('form'), result=document.querySelector('output')
+const button=form.querySelector('button'), fields=[form.elements.person,form.elements.grund]
+form.oninput=()=>result.textContent=''
+form.onsubmit=async event=>{
+  event.preventDefault()
+  const [name,grund]=fields.map(field=>field.value.trim())
+  if(!name||!grund){result.textContent='Bitte beide Felder ausfüllen.';return}
+  button.disabled=true
+  fields.forEach(field=>field.readOnly=true)
+  button.textContent='Das Amt berät …'
+  result.textContent=''
+  result.style.color=''
+  try{
+    const response=await fetch('/abmeldung',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({grund})})
+    if(response.status===429){result.textContent='Das Amt ist ausgelastet. Versuch es später erneut.';return}
+    if(!response.ok)throw Error()
+    const {score,urteil,modus}=await response.json()
+    if(score===5)result.style.color='#14704d'
+    result.textContent=name+' · '+score+'/5 · '+urteil+' · '+modus
+  }catch{result.textContent='Das Amt ist gerade offline. Bitte später erneut prüfen.'}
+  finally{button.disabled=false;button.textContent='Prüfen';fields.forEach(field=>field.readOnly=false)}
+}
+</script>
+</html>
